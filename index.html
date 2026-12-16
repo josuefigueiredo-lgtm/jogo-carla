@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Super Amor Bros. - A Jornada até Josué</title>
+  <style>
+    /* =========================================================
+       ESTILOS GERAIS E VISUAL RETRÔ ROMÂNTICO
+       ========================================================= */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1a1026;
+      font-family: 'Courier New', Courier, monospace;
+      color: #fff;
+      touch-action: none;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #2d1b4e 0%, #12091d 100%);
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      background: #5C94FC;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65);
+      border-radius: 10px;
+      max-width: 100%;
+      max-height: 100%;
+    }
+
+    /* =========================================================
+       HUD SUPERIOR
+       ========================================================= */
+    #hud {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 20;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(20, 12, 34, 0.78);
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      border-radius: 12px;
+      padding: 6px 12px;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+      pointer-events: auto;
+      backdrop-filter: blur(4px);
+    }
+
+    .hud-hearts {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 1.2rem;
+      line-height: 1;
+    }
+
+    .hud-stat {
+      font-weight: 900;
+      font-size: 0.92rem;
+      letter-spacing: 0.5px;
+      text-shadow: 2px 2px 0 #000;
+      white-space: nowrap;
+    }
+
+    .hud-stat span {
+      color: #ffd54f;
+    }
+
+    .hud-btn {
+      background: linear-gradient(180deg, #ff6b9d 0%, #d81b60 100%);
+      color: #fff;
+      border: 2px solid #fff;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-weight: bold;
+      font-size: 0.85rem;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #7b0d38;
+      transition: transform 0.08s ease;
+      font-family: inherit;
+    }
+
+    .hud-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #7b0d38;
+    }
+
+    .hud-btn.secondary {
+      background: linear-gradient(180deg, #4fc3f7 0%, #0288d1 100%);
+      box-shadow: 0 3px 0 #01579b;
+    }
+
+    /* =========================================================
+       AVISO DE MODO PAISAGEM (APENAS CELULAR EM PÉ)
+       ========================================================= */
+    #landscape-tip {
+      display: none;
+      position: absolute;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 193, 7, 0.95);
+      color: #2b1400;
+      font-weight: bold;
+      font-size: 0.78rem;
+      padding: 6px 12px;
+      border-radius: 20px;
+      border: 2px solid #fff;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+      z-index: 25;
+      white-space: nowrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #landscape-tip button {
+      background: #2b1400;
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    @media (max-width: 768px) and (orientation: portrait) {
+      #landscape-tip.show {
+        display: flex;
+      }
+    }
+
+    /* =========================================================
+       CONTROLES VIRTUAIS (TOUCH / MOBILE)
+       ========================================================= */
+    #touch-controls {
+      position: absolute;
+      bottom: 16px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 22;
+    }
+
+    .touch-cluster {
+      display: flex;
+      gap: 14px;
+      pointer-events: auto;
+    }
+
+    .touch-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.85);
+      background: rgba(20, 12, 34, 0.52);
+      color: #fff;
+      font-size: 1.7rem;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(4px);
+      cursor: pointer;
+      transition: transform 0.06s, background 0.1s;
+    }
+
+    .touch-btn.jump-btn {
+      width: 78px;
+      height: 78px;
+      background: rgba(233, 30, 99, 0.65);
+      font-size: 1.1rem;
+      letter-spacing: 0.5px;
+    }
+
+    .touch-btn.pressed {
+      transform: scale(0.92) translateY(3px);
+      background: rgba(255, 107, 157, 0.85);
+    }
+
+    @media (min-width: 1025px) and (pointer: fine) {
+      #touch-controls {
+        opacity: 0.35;
+      }
+      #touch-controls:hover {
+        opacity: 0.9;
+      }
+    }
+
+    /* =========================================================
+       MODAIS (TELA INICIAL, QUIZ, GAME OVER, VITÓRIA)
+       ========================================================= */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 8, 28, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+      backdrop-filter: blur(3px);
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 540px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #fff5f8 0%, #ffe3ec 100%);
+      color: #2b1329;
+      border: 4px solid #ff4081;
+      border-radius: 20px;
+      padding: 22px 24px;
+      text-align: center;
+      box-shadow: 0 12px 0 #9c144a, 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .card.shake {
+      animation: shakeAnim 0.4s ease;
+    }
+
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-7px); }
+      80% { transform: translateX(7px); }
+    }
+
+    .title-badge {
+      display: inline-block;
+      background: #ff4081;
+      color: #fff;
+      font-weight: 900;
+      font-size: 0.78rem;
+      padding: 4px 12px;
+      border-radius: 20px;
+      letter-spacing: 1px;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+
+    .card h1 {
+      font-size: clamp(1.5rem, 4vw, 2.2rem);
+      color: #c2185b;
+      text-shadow: 2px 2px 0 #fff;
+      margin-bottom: 6px;
+      line-height: 1.15;
+    }
+
+    .card h2 {
+      font-size: clamp(1.1rem, 3vw, 1.4rem);
+      color: #880e4f;
+      margin-bottom: 12px;
+      line-height: 1.3;
+    }
+
+    .card p {
+      font-size: 0.95rem;
+      line-height: 1.5;
+      color: #4a2040;
+      margin-bottom: 14px;
+    }
+
+    .controls-box {
+      background: rgba(255, 255, 255, 0.75);
+      border: 2px dashed #f06292;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      margin-bottom: 18px;
+      color: #4a2040;
+      text-align: left;
+    }
+
+    .controls-box div {
+      margin: 4px 0;
+    }
+
+    .primary-btn {
+      background: linear-gradient(180deg, #ff5c8d 0%, #d81b60 100%);
+      color: #fff;
+      border: 3px solid #fff;
+      border-radius: 14px;
+      padding: 13px 28px;
+      font-size: 1.15rem;
+      font-weight: 900;
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #880e4f, 0 8px 20px rgba(216, 27, 96, 0.4);
+      transition: transform 0.08s ease;
+      letter-spacing: 1px;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    .primary-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #880e4f;
+    }
+
+    /* Opções do Quiz */
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 12px;
+      margin-bottom: 10px;
+    }
+
+    .quiz-opt {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      background: #fff;
+      color: #2b1329;
+      border: 3px solid #f48fb1;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.96rem;
+      font-weight: bold;
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #f48fb1;
+      transition: transform 0.08s, background 0.15s, border-color 0.15s;
+    }
+
+    .quiz-opt:hover:not(:disabled) {
+      background: #fff0f5;
+      border-color: #ec407a;
+      transform: translateY(-1px);
+    }
+
+    .quiz-opt:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #f48fb1;
+    }
+
+    .quiz-opt .letter {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: #ff4081;
+      color: #fff;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .quiz-opt.correct {
+      background: #c8e6c9 !important;
+      border-color: #2e7d32 !important;
+      box-shadow: 0 4px 0 #2e7d32 !important;
+      color: #1b5e20 !important;
+    }
+
+    .quiz-opt.correct .letter {
+      background: #2e7d32 !important;
+    }
+
+    .quiz-opt.wrong {
+      background: #ffcdd2 !important;
+      border-color: #c62828 !important;
+      box-shadow: 0 4px 0 #c62828 !important;
+      color: #b71c1c !important;
+    }
+
+    .quiz-opt.wrong .letter {
+      background: #c62828 !important;
+    }
+
+    #quiz-feedback {
+      min-height: 24px;
+      font-weight: 900;
+      font-size: 0.92rem;
+      margin-top: 6px;
+      color: #c62828;
+    }
+
+    #quiz-feedback.success {
+      color: #2e7d32;
+    }
+
+    .victory-stats {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin: 14px 0 18px;
+    }
+
+    .stat-pill {
+      background: #fff;
+      border: 2px solid #ff80ab;
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-weight: 900;
+      color: #ad1457;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <!-- Canvas Principal -->
+    <canvas id="gameCanvas" width="800" height="450"></canvas>
+
+    <!-- HUD Superior -->
+    <div id="hud">
+      <div class="hud-group">
+        <div class="hud-hearts" id="hud-hearts" aria-label="Vidas">❤️❤️❤️</div>
+        <div class="hud-stat">Pontes: <span id="hud-bridges">0/5</span></div>
+        <div class="hud-stat">💖 <span id="hud-score">0</span></div>
+      </div>
+      <div class="hud-group">
+        <button class="hud-btn secondary" id="btn-fullscreen" title="Tela Cheia">⛶ Tela</button>
+        <button class="hud-btn" id="btn-mute" title="Ativar/Desativar Som">🔊 Som</button>
+      </div>
+    </div>
+
+    <!-- Dica amigável para celular em modo retrato -->
+    <div id="landscape-tip" class="show">
+      <span>📱 Dica: gire o celular deitado para jogar melhor!</span>
+      <button id="close-tip" aria-label="Fechar dica">✕</button>
+    </div>
+
+    <!-- Controles Virtuais para Celular / Tablet -->
+    <div id="touch-controls">
+      <div class="touch-cluster">
+        <button class="touch-btn" id="btn-left" aria-label="Esquerda">◀</button>
+        <button class="touch-btn" id="btn-right" aria-label="Direita">▶</button>
+      </div>
+      <div class="touch-cluster">
+        <button class="touch-btn jump-btn" id="btn-jump" aria-label="Pular">PULAR</button>
+      </div>
+    </div>
+
+    <!-- TELA INICIAL -->
+    <div id="start-overlay" class="overlay">
+      <div class="card">
+        <div class="title-badge">💖 Edição Especial Romântica 💖</div>
+        <h1>SUPER AMOR BROS.</h1>
+        <h2>A Jornada até Josué 🐾🏰</h2>
+        <p>
+          Siga os dois cachorrinhos pela aventura, desvie (ou pule em cima!) dos cogumelos malvados,
+          responda às <strong>5 perguntas das pontes</strong> e chegue ao castelo onde o <strong>Josué</strong> está te esperando!
+        </p>
+        <div class="controls-box">
+          <div>💻 <strong>Computador:</strong> Setas ou A / D para andar • Espaço, W ou ↑ para pular</div>
+          <div>📱 <strong>Celular:</strong> Use os botões virtuais na parte inferior da tela</div>
+          <div>❤️ <strong>Vidas:</strong> Você começa com 3 corações — cuidado com inimigos e respostas erradas!</div>
+        </div>
+        <button class="primary-btn" id="btn-start">▶ JOGAR AGORA</button>
+      </div>
+    </div>
+
+    <!-- MODAL DO QUIZ DAS PONTES -->
+    <div id="quiz-overlay" class="overlay hidden">
+      <div class="card" id="quiz-card">
+        <div class="title-badge" id="quiz-badge">🌉 Ponte 1 de 5</div>
+        <h2 id="quiz-question">Pergunta aqui</h2>
+        <div class="quiz-options" id="quiz-options"></div>
+        <div id="quiz-feedback"></div>
+      </div>
+    </div>
+
+    <!-- TELA DE GAME OVER -->
+    <div id="gameover-overlay" class="overlay hidden">
+      <div class="card">
+        <div class="title-badge">💔 Fim de Jogo</div>
+        <h1>Ops! O amor exige mais uma tentativa! 😂</h1>
+        <p>
+          Os dois cachorrinhos e o Josué ainda estão te esperando lá na frente!
+          Respira fundo, ajeita o tênis e tenta de novo! 🐾💖
+        </p>
+        <button class="primary-btn" id="btn-retry">🔄 TENTAR NOVAMENTE</button>
+      </div>
+    </div>
+
+    <!-- TELA DE VITÓRIA FINAL -->
+    <div id="victory-overlay" class="overlay hidden">
+      <div class="card">
+        <div class="title-badge">🎉 Fase Concluída com Amor! 🎉</div>
+        <h1>Você chegou até o Josué! 💖🏰</h1>
+        <p>
+          Parabéns, meu amor! Você atravessou todas as 5 pontes, provou que conhece o Josué
+          como ninguém e chegou junto com os dois doguinhos mais fofos do mundo! 🐾🐾<br><br>
+          <strong>Te amo demais! Obrigado por fazer parte da minha vida — desde 06 de julho de 2026 e para sempre! 🖤❤️</strong>
+        </p>
+        <div class="victory-stats">
+          <div class="stat-pill">🌉 Pontes: 5/5</div>
+          <div class="stat-pill">💖 Coletados: <span id="final-score">0</span></div>
+          <div class="stat-pill">❤️ Vidas restantes: <span id="final-lives">3</span></div>
+        </div>
+        <button class="primary-btn" id="btn-play-again">💖 JOGAR NOVAMENTE</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       SUPER AMOR BROS. - A JORNADA ATÉ JOSUÉ
+       Jogo 2D de Plataforma Retrô em HTML5 Canvas + Web Audio API
+       ========================================================================= */
+
+    // =========================================================================
+    // 1. CONFIGURAÇÃO DO CANVAS E RESPONSIVIDADE
+    // =========================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const LOGICAL_WIDTH = 800;
+    const LOGICAL_HEIGHT = 450;
+    const GROUND_Y = 370;
+
+    function resizeCanvas() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const aspect = LOGICAL_WIDTH / LOGICAL_HEIGHT;
+      let drawW = vw;
+      let drawH = vw / aspect;
+      if (drawH > vh) {
+        drawH = vh;
+        drawW = vh * aspect;
+      }
+      canvas.style.width = Math.floor(drawW) + 'px';
+      canvas.style.height = Math.floor(drawH) + 'px';
+    }
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('orientationchange', resizeCanvas);
+    resizeCanvas();
+
+    // =========================================================================
+    // 2. SISTEMA DE ÁUDIO 8-BIT (WEB AUDIO API - SEM ARQUIVOS EXTERNOS)
+    // =========================================================================
+    const Sound = {
+      ctx: null,
+      muted: false,
+      bgmTimer: null,
+      bgmStep: 0,
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+
+      playTone(freq, duration, type = 'square', volume = 0.08, slideTo = null) {
+        if (this.muted || !this.ctx) return;
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          const now = this.ctx.currentTime;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+          }
+          gain.gain.setValueAtTime(volume, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (e) {}
+      },
+
+      jump() { this.playTone(260, 0.16, 'square', 0.07, 560); },
+      coin() {
+        this.playTone(987, 0.07, 'square', 0.07);
+        setTimeout(() => this.playTone(1318, 0.18, 'square', 0.07), 65);
+      },
+      stomp() { this.playTone(220, 0.12, 'triangle', 0.12, 90); },
+      hurt() {
+        this.playTone(300, 0.12, 'sawtooth', 0.09, 120);
+        setTimeout(() => this.playTone(180, 0.18, 'sawtooth', 0.09, 80), 100);
+      },
+      quizOpen() {
+        this.playTone(523, 0.08, 'triangle', 0.09);
+        setTimeout(() => this.playTone(659, 0.12, 'triangle', 0.09), 80);
+      },
+      wrong() {
+        this.playTone(220, 0.14, 'sawtooth', 0.09, 170);
+        setTimeout(() => this.playTone(165, 0.25, 'sawtooth', 0.09, 110), 140);
+      },
+      correct() {
+        const notes = [523, 659, 784, 1046];
+        notes.forEach((n, i) => setTimeout(() => this.playTone(n, 0.14, 'square', 0.08), i * 85));
+      },
+      bridgeLower() {
+        this.playTone(180, 0.35, 'triangle', 0.08, 320);
+      },
+      gameOver() {
+        const notes = [392, 349, 330, 261];
+        notes.forEach((n, i) => setTimeout(() => this.playTone(n, 0.22, 'sawtooth', 0.08), i * 190));
+      },
+      victory() {
+        const notes = [523, 659, 784, 1046, 784, 1046, 1318];
+        const times = [0, 120, 240, 360, 520, 640, 780];
+        notes.forEach((n, i) => setTimeout(() => this.playTone(n, 0.22, 'square', 0.08), times[i]));
+      },
+
+      // Melodia chiptune alegre e romântica em loop
+      startBGM() {
+        this.stopBGM();
+        const melody = [
+          523, 0, 659, 784, 0, 659, 523, 0,
+          587, 0, 698, 880, 0, 784, 659, 0,
+          523, 659, 784, 1046, 0, 880, 784, 0,
+          659, 587, 523, 0, 587, 659, 523, 0
+        ];
+        const bass = [
+          261, 261, 196, 196, 220, 220, 196, 196,
+          174, 174, 220, 220, 196, 196, 247, 247
+        ];
+        this.bgmTimer = setInterval(() => {
+          if (this.muted || !this.ctx || gameState !== 'PLAYING') return;
+          const note = melody[this.bgmStep % melody.length];
+          if (note > 0) this.playTone(note, 0.13, 'square', 0.032);
+          if (this.bgmStep % 2 === 0) {
+            const bNote = bass[(this.bgmStep / 2) % bass.length];
+            this.playTone(bNote, 0.16, 'triangle', 0.04);
+          }
+          this.bgmStep++;
+        }, 175);
+      },
+
+      stopBGM() {
+        if (this.bgmTimer) {
+          clearInterval(this.bgmTimer);
+          this.bgmTimer = null;
+        }
+      }
+    };
+
+    // =========================================================================
+    // 3. AS 5 PERGUNTAS EXATAS (1 POR PONTE, EMBARALHADAS COM FISHER-YATES)
+    // =========================================================================
+    const QUIZ_QUESTIONS = [
+      {
+        question: 'Qual é a cor favorita de Josué?',
+        correct: 'Preto',
+        wrong: ['Azul', 'Vermelho', 'Verde', 'Branco']
+      },
+      {
+        question: 'Quando Josué te pediu em namoro?',
+        correct: '06 de julho de 2026',
+        wrong: ['12 de junho de 2026', '06 de junho de 2026', '16 de junho de 2026', '06 de maio de 2026']
+      },
+      {
+        question: 'O que seria sua vida sem Josué?',
+        correct: 'Nada',
+        wrong: ['Muito tranquila', 'Igual a antes', 'Mais ou menos', 'Um pouco sem graça']
+      },
+      {
+        question: 'Quem é o melhor dançarino que você conhece?',
+        correct: 'Josué',
+        wrong: ['Michael Jackson', 'Bruno Mars', 'Chris Brown', 'O cara do TikTok']
+      },
+      {
+        question: 'Se Josué mandar você fazer alguma coisa, o que você faz?',
+        correct: 'Fazer sem pensar',
+        wrong: ['Perguntar o porquê', 'Fingir que não ouviu', 'Negociar antes', 'Dizer "depois eu faço"']
+      }
+    ];
+
+    const FUNNY_WRONG_MESSAGES = [
+      'Eita! Josué vai cobrar essa depois... 👀💔 Tenta de novo!',
+      'Hmm... certeza mesmo?! Os cachorrinhos até olharam torto! 🐶😂',
+      'Quase! (Ou nem tanto 😂) Perdeu 1 coração, tenta de novo!',
+      'Opa! Resposta errada! Josué está de olho lá do castelo! 👀🏰'
+    ];
+
+    // Embaralhamento Fisher-Yates garantindo variedade real (sem concentrar na letra A)
+    function shuffleOptions(questionObj, bridgeIndex) {
+      const items = [
+        { text: questionObj.correct, isCorrect: true },
+        ...questionObj.wrong.map(w => ({ text: w, isCorrect: false }))
+      ];
+      for (let i = items.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [items[i], items[j]] = [items[j], items[i]];
+      }
+      // Garantia extra: evita que a resposta correta caia na letra A com frequência
+      if (items[0].isCorrect && (bridgeIndex % 2 === 0 || Math.random() < 0.75)) {
+        const swapIdx = 1 + Math.floor(Math.random() * 4);
+        [items[0], items[swapIdx]] = [items[swapIdx], items[0]];
+      }
+      return items;
+    }
+
+    // =========================================================================
+    // 4. ESTADO GLOBAL DO JOGO E CONTROLES
+    // =========================================================================
+    let gameState = 'START'; // START | PLAYING | QUIZ | GAMEOVER | VICTORY
+    let cameraX = 0;
+    let frameCount = 0;
+    let lives = 3;
+    let score = 0;
+    let bridgesSolved = 0;
+    let activeBridgeIndex = -1;
+
+    const LEVEL_END_X = 5950;
+    const FLAG_X = 5420;
+    const JOSUE_X = 5550;
+    const CASTLE_X = 5620;
+
+    const keys = { left: false, right: false, jump: false };
+    let jumpPressedBuffer = 0; // Jump buffering (frames)
+
+    // Entidades da fase
+    let groundSegments = [];
+    let platforms = [];
+    let bridges = [];
+    let collectibles = [];
+    let enemies = [];
+    let particles = [];
+    let confetti = [];
+    let clouds = [];
+    let hills = [];
+
+    // Jogadora (inspirada na moça do print)
+    const player = {
+      x: 90,
+      y: GROUND_Y - 46,
+      w: 28,
+      h: 46,
+      vx: 0,
+      vy: 0,
+      facing: 1,
+      onGround: false,
+      coyoteTimer: 0,
+      invincibleTimer: 0,
+      walkCycle: 0,
+      safeX: 90,
+      safeY: GROUND_Y - 46
+    };
+
+    // Os 2 cachorros companheiros (sempre à frente guiando a jogadora!)
+    // dog1: Caramelo com peitoral marrom (como no print)
+    // dog2: Preto e branco com coleira colorida (como no print)
+    const dogs = [
+      { name: 'caramelo', x: 185, y: GROUND_Y - 28, w: 34, h: 28, vy: 0, leadDist: 85, bob: 0, facing: 1 },
+      { name: 'pretoBranco', x: 245, y: GROUND_Y - 30, w: 36, h: 30, vy: 0, leadDist: 145, bob: 1.8, facing: 1 }
+    ];
+
+    // =========================================================================
+    // 5. CONSTRUÇÃO DA FASE (5 PONTES LEVADIÇAS + PLATAFORMAS + INIMIGOS)
+    // =========================================================================
+    function buildLevel() {
+      groundSegments = [
+        { x: 0, w: 900 },
+        { x: 1060, w: 840 },
+        { x: 2060, w: 840 },
+        { x: 3060, w: 840 },
+        { x: 4060, w: 840 },
+        { x: 5060, w: 960 }
+      ];
+
+      bridges = [
+        { index: 0, x: 900, w: 160, y: GROUND_Y, state: 'UP', angle: Math.PI / 2, solved: false },
+        { index: 1, x: 1900, w: 160, y: GROUND_Y, state: 'UP', angle: Math.PI / 2, solved: false },
+        { index: 2, x: 2900, w: 160, y: GROUND_Y, state: 'UP', angle: Math.PI / 2, solved: false },
+        { index: 3, x: 3900, w: 160, y: GROUND_Y, state: 'UP', angle: Math.PI / 2, solved: false },
+        { index: 4, x: 4900, w: 160, y: GROUND_Y, state: 'UP', angle: Math.PI / 2, solved: false }
+      ];
+
+      // Plataformas flutuantes de tijolos e blocos de coração
+      platforms = [
+        // Seção 1
+        { x: 260, y: 285, w: 120, h: 24, type: 'brick' },
+        { x: 460, y: 235, w: 96, h: 24, type: 'heartBlock' },
+        { x: 640, y: 285, w: 120, h: 24, type: 'brick' },
+        // Seção 2
+        { x: 1230, y: 280, w: 120, h: 24, type: 'brick' },
+        { x: 1430, y: 225, w: 120, h: 24, type: 'heartBlock' },
+        { x: 1650, y: 280, w: 110, h: 24, type: 'brick' },
+        // Seção 3
+        { x: 2220, y: 285, w: 110, h: 24, type: 'brick' },
+        { x: 2400, y: 220, w: 130, h: 24, type: 'heartBlock' },
+        { x: 2620, y: 270, w: 110, h: 24, type: 'brick' },
+        // Seção 4
+        { x: 3220, y: 280, w: 120, h: 24, type: 'brick' },
+        { x: 3420, y: 220, w: 120, h: 24, type: 'heartBlock' },
+        { x: 3630, y: 280, w: 120, h: 24, type: 'brick' },
+        // Seção 5
+        { x: 4230, y: 280, w: 120, h: 24, type: 'brick' },
+        { x: 4440, y: 220, w: 120, h: 24, type: 'heartBlock' },
+        { x: 4640, y: 275, w: 110, h: 24, type: 'brick' }
+      ];
+
+      // Moedas e corações colecionáveis
+      collectibles = [];
+      const addRow = (startX, y, count, spacing, type) => {
+        for (let i = 0; i < count; i++) {
+          collectibles.push({
+            x: startX + i * spacing,
+            y,
+            type,
+            collected: false,
+            bobOffset: i * 0.6
+          });
+        }
+      };
+
+      addRow(280, 248, 3, 36, 'coin');
+      addRow(490, 195, 2, 36, 'heart');
+      addRow(665, 248, 3, 36, 'coin');
+
+      addRow(1250, 242, 3, 36, 'coin');
+      addRow(1465, 185, 2, 40, 'heart');
+      addRow(1675, 242, 2, 38, 'coin');
+
+      addRow(2240, 248, 3, 34, 'coin');
+      addRow(2435, 182, 2, 42, 'heart');
+      addRow(2645, 232, 3, 34, 'coin');
+
+      addRow(3245, 242, 3, 36, 'coin');
+      addRow(3455, 182, 2, 40, 'heart');
+      addRow(3655, 242, 3, 36, 'coin');
+
+      addRow(4255, 242, 3, 36, 'coin');
+      addRow(4475, 182, 2, 40, 'heart');
+      addRow(4665, 238, 2, 38, 'coin');
+
+      // Trilha comemorativa final
+      addRow(5160, 325, 5, 42, 'heart');
+
+      // Inimigos estilo Goomba patrulhando entre as pontes
+      enemies = [
+        { x: 520, y: GROUND_Y - 28, w: 30, h: 28, vx: -1.2, minX: 350, maxX: 810, alive: true },
+        { x: 1450, y: GROUND_Y - 28, w: 30, h: 28, vx: -1.35, minX: 1130, maxX: 1810, alive: true },
+        { x: 1700, y: GROUND_Y - 28, w: 30, h: 28, vx: 1.2, minX: 1420, maxX: 1830, alive: true },
+        { x: 2450, y: GROUND_Y - 28, w: 30, h: 28, vx: -1.4, minX: 2130, maxX: 2820, alive: true },
+        { x: 3420, y: GROUND_Y - 28, w: 30, h: 28, vx: -1.45, minX: 3130, maxX: 3820, alive: true },
+        { x: 3680, y: GROUND_Y - 28, w: 30, h: 28, vx: 1.3, minX: 3400, maxX: 3830, alive: true },
+        { x: 4480, y: GROUND_Y - 28, w: 30, h: 28, vx: -1.5, minX: 4130, maxX: 4820, alive: true }
+      ];
+
+      // Cenário em parallax
+      clouds = [];
+      for (let i = 0; i < 24; i++) {
+        clouds.push({
+          x: i * 280 + Math.random() * 120,
+          y: 35 + Math.random() * 110,
+          scale: 0.75 + Math.random() * 0.6
+        });
+      }
+
+      hills = [];
+      for (let i = 0; i < 22; i++) {
+        hills.push({
+          x: i * 320,
+          w: 190 + (i % 3) * 60,
+          h: 85 + (i % 2) * 45,
+          color: i % 2 === 0 ? '#38b764' : '#257942'
+        });
+      }
+
+      particles = [];
+      confetti = [];
+    }
+
+    function resetGame() {
+      lives = 3;
+      score = 0;
+      bridgesSolved = 0;
+      activeBridgeIndex = -1;
+      cameraX = 0;
+
+      player.x = 90;
+      player.y = GROUND_Y - player.h;
+      player.vx = 0;
+      player.vy = 0;
+      player.facing = 1;
+      player.onGround = false;
+      player.invincibleTimer = 0;
+      player.safeX = 90;
+      player.safeY = GROUND_Y - player.h;
+
+      dogs[0].x = 185; dogs[0].y = GROUND_Y - dogs[0].h; dogs[0].vy = 0;
+      dogs[1].x = 245; dogs[1].y = GROUND_Y - dogs[1].h; dogs[1].vy = 0;
+
+      buildLevel();
+      updateHUD();
+    }
+
+    // =========================================================================
+    // 6. ATUALIZAÇÃO DA HUD E INTERFACE
+    // =========================================================================
+    const hudHeartsEl = document.getElementById('hud-hearts');
+    const hudBridgesEl = document.getElementById('hud-bridges');
+    const hudScoreEl = document.getElementById('hud-score');
+
+    function updateHUD() {
+      hudHeartsEl.textContent = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
+      hudBridgesEl.textContent = `${bridgesSolved}/5`;
+      hudScoreEl.textContent = score;
+    }
+
+    // =========================================================================
+    // 7. SISTEMA DO QUIZ DAS PONTES
+    // =========================================================================
+    const quizOverlay = document.getElementById('quiz-overlay');
+    const quizCard = document.getElementById('quiz-card');
+    const quizBadge = document.getElementById('quiz-badge');
+    const quizQuestionEl = document.getElementById('quiz-question');
+    const quizOptionsEl = document.getElementById('quiz-options');
+    const quizFeedbackEl = document.getElementById('quiz-feedback');
+
+    function openBridgeQuiz(bridgeIdx) {
+      gameState = 'QUIZ';
+      activeBridgeIndex = bridgeIdx;
+      keys.left = false;
+      keys.right = false;
+      keys.jump = false;
+      Sound.quizOpen();
+
+      const q = QUIZ_QUESTIONS[bridgeIdx];
+      const shuffled = shuffleOptions(q, bridgeIdx);
+      const letters = ['A', 'B', 'C', 'D', 'E'];
+
+      quizBadge.textContent = `🌉 Ponte ${bridgeIdx + 1} de 5`;
+      quizQuestionEl.textContent = q.question;
+      quizFeedbackEl.textContent = '';
+      quizFeedbackEl.className = '';
+      quizOptionsEl.innerHTML = '';
+
+      shuffled.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-opt';
+        btn.innerHTML = `<span class="letter">${letters[i]}</span><span>${opt.text}</span>`;
+        btn.addEventListener('click', () => handleQuizAnswer(btn, opt.isCorrect));
+        quizOptionsEl.appendChild(btn);
+      });
+
+      quizOverlay.classList.remove('hidden');
+    }
+
+    function handleQuizAnswer(btn, isCorrect) {
+      if (gameState !== 'QUIZ') return;
+
+      if (isCorrect) {
+        // Desabilita botões para evitar duplo clique
+        Array.from(quizOptionsEl.children).forEach(b => b.disabled = true);
+        btn.classList.add('correct');
+        quizFeedbackEl.textContent = '💖 Acertou em cheio! Abaixando a ponte...';
+        quizFeedbackEl.className = 'success';
+        Sound.correct();
+
+        setTimeout(() => {
+          quizOverlay.classList.add('hidden');
+          const bridge = bridges[activeBridgeIndex];
+          bridge.state = 'LOWERING';
+          bridge.solved = true;
+          bridgesSolved++;
+          updateHUD();
+          Sound.bridgeLower();
+          spawnParticles(bridge.x, GROUND_Y - 30, '#ff4081', 16);
+          gameState = 'PLAYING';
+        }, 700);
+      } else {
+        btn.classList.add('wrong');
+        btn.disabled = true;
+        lives--;
+        updateHUD();
+        Sound.wrong();
+
+        // Efeito de tremor no card
+        quizCard.classList.remove('shake');
+        void quizCard.offsetWidth;
+        quizCard.classList.add('shake');
+
+        if (lives <= 0) {
+          quizFeedbackEl.textContent = '💔 Ops! Acabaram os corações!';
+          setTimeout(() => {
+            quizOverlay.classList.add('hidden');
+            triggerGameOver();
+          }, 650);
+        } else {
+          const msg = FUNNY_WRONG_MESSAGES[Math.floor(Math.random() * FUNNY_WRONG_MESSAGES.length)];
+          quizFeedbackEl.textContent = msg;
+        }
+      }
+    }
+
+    function triggerGameOver() {
+      gameState = 'GAMEOVER';
+      Sound.gameOver();
+      document.getElementById('gameover-overlay').classList.remove('hidden');
+    }
+
+    function triggerVictory() {
+      gameState = 'VICTORY';
+      Sound.victory();
+      document.getElementById('final-score').textContent = score;
+      document.getElementById('final-lives').textContent = lives;
+      document.getElementById('victory-overlay').classList.remove('hidden');
+
+      // Chuva de confetes e corações
+      confetti = [];
+      const colors = ['#ff4081', '#ffd54f', '#4fc3f7', '#69f0ae', '#ff80ab', '#ffffff'];
+      for (let i = 0; i < 90; i++) {
+        confetti.push({
+          x: Math.random() * LOGICAL_WIDTH,
+          y: -Math.random() * LOGICAL_HEIGHT,
+          vx: (Math.random() - 0.5) * 2.2,
+          vy: 1.5 + Math.random() * 2.5,
+          size: 6 + Math.random() * 6,
+          color: colors[i % colors.length],
+          isHeart: i % 3 === 0,
+          rot: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    // =========================================================================
+    // 8. PARTÍCULAS
+    // =========================================================================
+    function spawnParticles(x, y, color, count = 10) {
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x, y,
+          vx: (Math.random() - 0.5) * 5.5,
+          vy: -1.5 - Math.random() * 4,
+          life: 24 + Math.random() * 18,
+          maxLife: 42,
+          size: 3 + Math.random() * 4,
+          color
+        });
+      }
+    }
+
+    // =========================================================================
+    // 9. FÍSICA E ATUALIZAÇÃO DO JOGO
+    // =========================================================================
+    function getSolidGroundAt(x, w) {
+      // Verifica segmentos de chão
+      for (const seg of groundSegments) {
+        if (x + w > seg.x && x < seg.x + seg.w) return true;
+      }
+      // Verifica pontes abaixadas
+      for (const b of bridges) {
+        if (b.state === 'DOWN' && x + w > b.x && x < b.x + b.w) return true;
+      }
+      return false;
+    }
+
+    function hurtPlayer(knockDir = -1) {
+      if (player.invincibleTimer > 0) return;
+      lives--;
+      updateHUD();
+      Sound.hurt();
+      spawnParticles(player.x + player.w / 2, player.y + player.h / 2, '#ff1744', 12);
+
+      if (lives <= 0) {
+        triggerGameOver();
+        return;
+      }
+      player.invincibleTimer = 110; // ~1.8 segundos
+      player.vy = -6.5;
+      player.vx = knockDir * 4.2;
+    }
+
+    function update() {
+      frameCount++;
+
+      // Atualiza confetes na tela de vitória
+      if (gameState === 'VICTORY') {
+        for (const c of confetti) {
+          c.x += c.vx;
+          c.y += c.vy;
+          c.rot += 0.06;
+          if (c.y > LOGICAL_HEIGHT + 20) {
+            c.y = -15;
+            c.x = Math.random() * LOGICAL_WIDTH;
+          }
+        }
+        return;
+      }
+
+      if (gameState !== 'PLAYING') return;
+
+      // --- 1. Movimento da Jogadora ---
+      const speed = 3.9;
+      if (keys.left) {
+        player.vx = -speed;
+        player.facing = -1;
+      } else if (keys.right) {
+        player.vx = speed;
+        player.facing = 1;
+      } else {
+        player.vx *= 0.72;
+        if (Math.abs(player.vx) < 0.15) player.vx = 0;
+      }
+
+      // Coyote time e Jump buffering
+      if (player.onGround) {
+        player.coyoteTimer = 8;
+      } else if (player.coyoteTimer > 0) {
+        player.coyoteTimer--;
+      }
+
+      if (jumpPressedBuffer > 0) jumpPressedBuffer--;
+
+      if (jumpPressedBuffer > 0 && player.coyoteTimer > 0) {
+        player.vy = -10.8;
+        player.onGround = false;
+        player.coyoteTimer = 0;
+        jumpPressedBuffer = 0;
+        Sound.jump();
+        spawnParticles(player.x + player.w / 2, player.y + player.h, '#ffffff', 5);
+      }
+
+      // Gravidade
+      player.vy += 0.52;
+      if (player.vy > 12) player.vy = 12;
+
+      // Movimento Horizontal
+      player.x += player.vx;
+      if (player.x < 10) player.x = 10;
+      if (player.x > LEVEL_END_X) player.x = LEVEL_END_X;
+
+      // Bloqueio por pontes levantadas + gatilho do Quiz
+      for (const b of bridges) {
+        if (b.state === 'UP') {
+          if (player.x + player.w > b.x - 16 && player.x < b.x + 20) {
+            player.x = b.x - 16 - player.w;
+            player.vx = 0;
+            openBridgeQuiz(b.index);
+            return;
+          }
+        }
+      }
+
+      // Movimento Vertical e Colisões
+      const prevY = player.y;
+      player.y += player.vy;
+      player.onGround = false;
+
+      // Colisão com o chão e pontes abaixadas
+      if (player.vy >= 0 && prevY + player.h <= GROUND_Y + 8 && player.y + player.h >= GROUND_Y) {
+        if (getSolidGroundAt(player.x + 4, player.w - 8)) {
+          player.y = GROUND_Y - player.h;
+          player.vy = 0;
+          player.onGround = true;
+          // Salva posição segura caso caia em um buraco depois
+          if (player.x < 850 || (player.x > 1080 && player.x < 1850) ||
+              (player.x > 2080 && player.x < 2850) || (player.x > 3080 && player.x < 3850) ||
+              (player.x > 4080 && player.x < 4850) || player.x > 5080) {
+            player.safeX = player.x;
+            player.safeY = GROUND_Y - player.h;
+          }
+        }
+      }
+
+      // Colisão com plataformas flutuantes
+      for (const p of platforms) {
+        if (player.x + player.w - 4 > p.x && player.x + 4 < p.x + p.w) {
+          // Pousando em cima
+          if (player.vy >= 0 && prevY + player.h <= p.y + 8 && player.y + player.h >= p.y) {
+            player.y = p.y - player.h;
+            player.vy = 0;
+            player.onGround = true;
+          }
+          // Batendo a cabeça por baixo
+          else if (player.vy < 0 && prevY >= p.y + p.h - 8 && player.y <= p.y + p.h) {
+            player.y = p.y + p.h;
+            player.vy = 1;
+            if (p.type === 'heartBlock' && !p.hit) {
+              p.hit = true;
+              score += 5;
+              updateHUD();
+              Sound.coin();
+              spawnParticles(p.x + p.w / 2, p.y, '#ff4081', 12);
+            }
+          }
+        }
+      }
+
+      // Queda no buraco
+      if (player.y > LOGICAL_HEIGHT + 40) {
+        lives--;
+        updateHUD();
+        Sound.hurt();
+        if (lives <= 0) {
+          triggerGameOver();
+          return;
+        }
+        player.x = Math.max(40, player.safeX - 30);
+        player.y = player.safeY - 20;
+        player.vx = 0;
+        player.vy = 0;
+        player.invincibleTimer = 110;
+      }
+
+      // Animação de caminhada e invencibilidade
+      if (Math.abs(player.vx) > 0.3 && player.onGround) {
+        player.walkCycle += 0.22;
+      } else {
+        player.walkCycle = 0;
+      }
+      if (player.invincibleTimer > 0) player.invincibleTimer--;
+
+      // --- 2. Animação das Pontes Abaixando ---
+      for (const b of bridges) {
+        if (b.state === 'LOWERING') {
+          b.angle -= 0.055;
+          if (b.angle <= 0) {
+            b.angle = 0;
+            b.state = 'DOWN';
+            spawnParticles(b.x + b.w, GROUND_Y, '#ffd54f', 12);
+          }
+        }
+      }
+
+      // --- 3. Atualização dos 2 Cachorros Companheiros (sempre à frente!) ---
+      const nextRaisedBridge = bridges.find(b => b.state !== 'DOWN');
+      const maxDogX = nextRaisedBridge ? nextRaisedBridge.x - 36 : JOSUE_X - 30;
+
+      dogs.forEach((dog, idx) => {
+        const desiredX = Math.min(player.x + dog.leadDist, maxDogX - idx * 42);
+        const dx = desiredX - dog.x;
+
+        if (Math.abs(dx) > 4) {
+          dog.x += Math.sign(dx) * Math.min(Math.abs(dx) * 0.14, 4.4);
+          dog.facing = dx >= 0 ? 1 : -1;
+          dog.bob += 0.28;
+        } else {
+          // Esperando animado na ponte ou perto do Josué
+          dog.facing = player.x < dog.x ? -1 : 1;
+          dog.bob += 0.12;
+        }
+
+        // Gravidade simples nos cachorros (sempre sobre o chão/pontes)
+        dog.y = GROUND_Y - dog.h;
+        // Pulinhos fofos ocasionais quando estão esperando na ponte
+        if (nextRaisedBridge && Math.abs(dog.x - (maxDogX - idx * 42)) < 12) {
+          dog.y -= Math.abs(Math.sin(frameCount * 0.12 + idx)) * 9;
+          if (frameCount % 95 === idx * 45) {
+            spawnParticles(dog.x + dog.w / 2, dog.y - 4, '#ff80ab', 3);
+          }
+        }
+      });
+
+      // --- 4. Coletáveis (Moedas e Corações) ---
+      for (const c of collectibles) {
+        if (c.collected) continue;
+        const dist = Math.hypot((player.x + player.w / 2) - c.x, (player.y + player.h / 2) - c.y);
+        if (dist < 28) {
+          c.collected = true;
+          score += c.type === 'heart' ? 2 : 1;
+          updateHUD();
+          Sound.coin();
+          spawnParticles(c.x, c.y, c.type === 'heart' ? '#ff4081' : '#ffd54f', 8);
+        }
+      }
+
+      // --- 5. Inimigos (Cogumelos estilo Goomba) ---
+      for (const e of enemies) {
+        if (!e.alive) continue;
+        e.x += e.vx;
+        if (e.x < e.minX || e.x > e.maxX) e.vx *= -1;
+
+        // Colisão com a jogadora
+        const hit =
+          player.x + player.w - 4 > e.x &&
+          player.x + 4 < e.x + e.w &&
+          player.y + player.h > e.y &&
+          player.y < e.y + e.h;
+
+        if (hit) {
+          // Pulou em cima do inimigo -> derrota!
+          if (player.vy > 0 && player.y + player.h - player.vy <= e.y + 14) {
+            e.alive = false;
+            player.vy = -8.2;
+            score += 3;
+            updateHUD();
+            Sound.stomp();
+            spawnParticles(e.x + e.w / 2, e.y + e.h / 2, '#d7ccc8', 12);
+          } else {
+            hurtPlayer(player.x < e.x ? -1 : 1);
+          }
+        }
+      }
+
+      // --- 6. Partículas ---
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.vy += 0.18;
+        pt.life--;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+
+      // --- 7. Câmera Suave ---
+      const targetCamX = Math.max(0, Math.min(player.x - LOGICAL_WIDTH * 0.34, LEVEL_END_X - LOGICAL_WIDTH));
+      cameraX += (targetCamX - cameraX) * 0.12;
+
+      // --- 8. Chegada no Josué / Castelo Final ---
+      if (player.x + player.w >= JOSUE_X - 24) {
+        triggerVictory();
+      }
+    }
+
+    // =========================================================================
+    // 10. RENDERIZAÇÃO EM PIXEL ART (HTML5 CANVAS)
+    // =========================================================================
+    function drawHeart(cx, cy, size, color = '#ff2a6d') {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + size * 0.3);
+      ctx.bezierCurveTo(cx, cy, cx - size, cy, cx - size, cy + size * 0.45);
+      ctx.bezierCurveTo(cx - size, cy + size * 0.9, cx, cy + size * 1.25, cx, cy + size * 1.45);
+      ctx.bezierCurveTo(cx, cy + size * 1.25, cx + size, cy + size * 0.9, cx + size, cy + size * 0.45);
+      ctx.bezierCurveTo(cx + size, cy, cx, cy, cx, cy + size * 0.3);
+      ctx.fill();
+    }
+
+    function drawBackground() {
+      // Céu azul clássico Mario
+      ctx.fillStyle = '#5C94FC';
+      ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+
+      // Nuvens em parallax
+      for (const cl of clouds) {
+        const sx = cl.x - cameraX * 0.25;
+        if (sx < -120 || sx > LOGICAL_WIDTH + 120) continue;
+        ctx.fillStyle = '#ffffff';
+        const r = 18 * cl.scale;
+        ctx.beginPath();
+        ctx.arc(sx, cl.y, r, 0, Math.PI * 2);
+        ctx.arc(sx + r * 0.9, cl.y - r * 0.35, r * 1.1, 0, Math.PI * 2);
+        ctx.arc(sx + r * 1.9, cl.y, r * 0.95, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Colinas verdes em parallax
+      for (const h of hills) {
+        const sx = h.x - cameraX * 0.45;
+        if (sx + h.w < -40 || sx > LOGICAL_WIDTH + 40) continue;
+        ctx.fillStyle = h.color;
+        ctx.beginPath();
+        ctx.arc(sx + h.w / 2, GROUND_Y, h.w / 2, Math.PI, 0);
+        ctx.fill();
+      }
+    }
+
+    function drawGroundAndPlatforms() {
+      // Segmentos de chão
+      for (const seg of groundSegments) {
+        const sx = seg.x - cameraX;
+        if (sx + seg.w < -20 || sx > LOGICAL_WIDTH + 20) continue;
+
+        // Terra/Tijolo clássico
+        ctx.fillStyle = '#c84c0c';
+        ctx.fillRect(sx, GROUND_Y, seg.w, LOGICAL_HEIGHT - GROUND_Y);
+
+        // Grama verde no topo
+        ctx.fillStyle = '#43a047';
+        ctx.fillRect(sx, GROUND_Y, seg.w, 12);
+        ctx.fillStyle = '#66bb6a';
+        ctx.fillRect(sx, GROUND_Y, seg.w, 4);
+
+        // Linhas de tijolos
+        ctx.strokeStyle = '#7f2c00';
+        ctx.lineWidth = 2;
+        for (let y = GROUND_Y + 24; y < LOGICAL_HEIGHT; y += 20) {
+          ctx.beginPath();
+          ctx.moveTo(sx, y);
+          ctx.lineTo(sx + seg.w, y);
+          ctx.stroke();
+        }
+        for (let x = 0; x < seg.w; x += 32) {
+          ctx.beginPath();
+          ctx.moveTo(sx + x, GROUND_Y + 12);
+          ctx.lineTo(sx + x, LOGICAL_HEIGHT);
+          ctx.stroke();
+        }
+      }
+
+      // Plataformas flutuantes
+      for (const p of platforms) {
+        const sx = p.x - cameraX;
+        if (sx + p.w < -20 || sx > LOGICAL_WIDTH + 20) continue;
+
+        if (p.type === 'heartBlock') {
+          ctx.fillStyle = p.hit ? '#bcaaa4' : '#ffb300';
+          ctx.fillRect(sx, p.y, p.w, p.h);
+          ctx.strokeStyle = '#6d4c41';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(sx, p.y, p.w, p.h);
+          if (!p.hit) {
+            drawHeart(sx + p.w / 2, p.y + 4, 7, '#e91e63');
+          }
+        } else {
+          ctx.fillStyle = '#d86018';
+          ctx.fillRect(sx, p.y, p.w, p.h);
+          ctx.strokeStyle = '#5d2200';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(sx, p.y, p.w, p.h);
+          for (let x = 24; x < p.w; x += 24) {
+            ctx.beginPath();
+            ctx.moveTo(sx + x, p.y);
+            ctx.lineTo(sx + x, p.y + p.h);
+            ctx.stroke();
+          }
+        }
+      }
+    }
+
+    function drawBridges() {
+      for (const b of bridges) {
+        const sx = b.x - cameraX;
+        if (sx + b.w < -60 || sx > LOGICAL_WIDTH + 60) continue;
+
+        // Poste / Alavanca com coração na beira esquerda
+        ctx.fillStyle = '#5d4037';
+        ctx.fillRect(sx - 14, GROUND_Y - 52, 8, 52);
+        drawHeart(sx - 10, GROUND_Y - 68, 9, b.solved ? '#4caf50' : '#ff1744');
+
+        // Ponte levadiça rotacionada a partir do pivô (sx, GROUND_Y)
+        ctx.save();
+        ctx.translate(sx, GROUND_Y);
+        ctx.rotate(-b.angle);
+
+        // Tábuas da ponte
+        ctx.fillStyle = '#8d5524';
+        ctx.fillRect(0, 0, b.w, 16);
+        ctx.strokeStyle = '#4e2a0c';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(0, 0, b.w, 16);
+        for (let i = 16; i < b.w; i += 16) {
+          ctx.beginPath();
+          ctx.moveTo(i, 0);
+          ctx.lineTo(i, 16);
+          ctx.stroke();
+        }
+        // Corrente decorativa
+        ctx.strokeStyle = '#ffd54f';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -40);
+        ctx.lineTo(b.w * 0.75, 0);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+    }
+
+    function drawCollectibles() {
+      for (const c of collectibles) {
+        if (c.collected) continue;
+        const sx = c.x - cameraX;
+        if (sx < -30 || sx > LOGICAL_WIDTH + 30) continue;
+        const bob = Math.sin(frameCount * 0.09 + c.bobOffset) * 4;
+
+        if (c.type === 'heart') {
+          drawHeart(sx, c.y - 8 + bob, 9, '#ff2a6d');
+        } else {
+          ctx.fillStyle = '#ffd54f';
+          ctx.beginPath();
+          ctx.arc(sx, c.y + bob, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#f57f17';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = '#fff59d';
+          ctx.fillRect(sx - 2, c.y - 4 + bob, 4, 8);
+        }
+      }
+    }
+
+    function drawEnemies() {
+      for (const e of enemies) {
+        if (!e.alive) continue;
+        const sx = e.x - cameraX;
+        if (sx < -40 || sx > LOGICAL_WIDTH + 40) continue;
+        const step = Math.sin(frameCount * 0.2) * 2;
+
+        // Chapéu de cogumelo (estilo Goomba)
+        ctx.fillStyle = '#8d4925';
+        ctx.beginPath();
+        ctx.arc(sx + e.w / 2, e.y + 12, 14, Math.PI, 0);
+        ctx.fill();
+        // Corpo
+        ctx.fillStyle = '#f5cba7';
+        ctx.fillRect(sx + 6, e.y + 12, 18, 11);
+        // Olhos bravos
+        ctx.fillStyle = '#000';
+        ctx.fillRect(sx + 9, e.y + 13, 3, 4);
+        ctx.fillRect(sx + 18, e.y + 13, 3, 4);
+        // Pés
+        ctx.fillStyle = '#3e2723';
+        ctx.fillRect(sx + 4, e.y + 23 + step, 8, 5);
+        ctx.fillRect(sx + 18, e.y + 23 - step, 8, 5);
+      }
+    }
+
+    // Personagem jogável (inspirada na moça do print: cabelo castanho escuro, blusa laranja, jeans azul, tênis branco)
+    function drawPlayer() {
+      if (player.invincibleTimer > 0 && Math.floor(player.invincibleTimer / 5) % 2 === 0) {
+        return;
+      }
+      const sx = player.x - cameraX;
+      const sy = player.y;
+      const legSwing = Math.sin(player.walkCycle) * 5;
+
+      ctx.save();
+      ctx.translate(sx + player.w / 2, sy);
+      ctx.scale(player.facing, 1);
+
+      // Cabelo atrás (castanho escuro)
+      ctx.fillStyle = '#3e2418';
+      ctx.fillRect(-11, 2, 22, 18);
+
+      // Rosto
+      ctx.fillStyle = '#ffdbac';
+      ctx.fillRect(-8, 4, 16, 13);
+
+      // Cabelo topo/franja
+      ctx.fillStyle = '#3e2418';
+      ctx.fillRect(-10, 0, 20, 6);
+      ctx.fillRect(-10, 4, 4, 10);
+
+      // Olho e sorriso
+      ctx.fillStyle = '#22110b';
+      ctx.fillRect(2, 8, 3, 3);
+      ctx.fillStyle = '#e91e63';
+      ctx.fillRect(1, 13, 5, 2);
+
+      // Blusa laranja (como no print)
+      ctx.fillStyle = '#f46524';
+      ctx.fillRect(-8, 17, 16, 14);
+      // Gola clara
+      ctx.fillStyle = '#ff8a50';
+      ctx.fillRect(-4, 17, 8, 3);
+
+      // Braço balançando
+      ctx.fillStyle = '#ffdbac';
+      ctx.fillRect(-3 - legSwing * 0.5, 22, 5, 8);
+
+      // Calça jeans azul
+      ctx.fillStyle = '#3b6ea5';
+      ctx.fillRect(-7 + legSwing * 0.5, 31, 6, 10);
+      ctx.fillRect(1 - legSwing * 0.5, 31, 6, 10);
+
+      // Tênis brancos
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-8 + legSwing * 0.5, 41, 8, 5);
+      ctx.fillRect(1 - legSwing * 0.5, 41, 8, 5);
+
+      ctx.restore();
+    }
+
+    // Os 2 cachorrinhos do print (Caramelo com peitoral marrom + Preto e Branco com coleira colorida)
+    function drawDogs() {
+      dogs.forEach((dog) => {
+        const sx = dog.x - cameraX;
+        if (sx < -60 || sx > LOGICAL_WIDTH + 60) return;
+        const sy = dog.y;
+        const leg = Math.sin(dog.bob) * 4;
+        const tailWag = Math.sin(frameCount * 0.35 + dog.bob) * 4;
+
+        ctx.save();
+        ctx.translate(sx + dog.w / 2, sy);
+        ctx.scale(dog.facing, 1);
+
+        if (dog.name === 'caramelo') {
+          // Rabinho abanando
+          ctx.strokeStyle = '#d99b43';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(-14, 12);
+          ctx.lineTo(-21, 5 + tailWag);
+          ctx.stroke();
+
+          // Corpo caramelo
+          ctx.fillStyle = '#e0a44f';
+          ctx.fillRect(-14, 10, 24, 12);
+          // Peitoral marrom (como no print)
+          ctx.fillStyle = '#5d3a1a';
+          ctx.fillRect(-5, 10, 4, 12);
+          ctx.fillRect(2, 10, 4, 12);
+          // Cabeça
+          ctx.fillStyle = '#e0a44f';
+          ctx.fillRect(6, 2, 13, 12);
+          // Orelha caidinha
+          ctx.fillStyle = '#b87d2e';
+          ctx.fillRect(6, 3, 5, 7);
+          // Olho e focinho
+          ctx.fillStyle = '#111';
+          ctx.fillRect(14, 5, 2, 2);
+          ctx.fillRect(17, 8, 3, 2);
+          // Língua feliz
+          ctx.fillStyle = '#ff6b9d';
+          ctx.fillRect(16, 11, 3, 3);
+          // Patinhas
+          ctx.fillStyle = '#c88b37';
+          ctx.fillRect(-12 + leg * 0.5, 22, 4, 6);
+          ctx.fillRect(-4 - leg * 0.5, 22, 4, 6);
+          ctx.fillRect(4 + leg * 0.5, 22, 4, 6);
+        } else {
+          // Cachorro Preto e Branco com coleira colorida (como no print)
+          ctx.strokeStyle = '#262626';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(-15, 12);
+          ctx.lineTo(-22, 6 + tailWag);
+          ctx.stroke();
+
+          // Corpo preto
+          ctx.fillStyle = '#262626';
+          ctx.fillRect(-15, 10, 25, 13);
+          // Peito branco
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(4, 12, 7, 10);
+          // Coleira colorida
+          ctx.fillStyle = '#ff4081';
+          ctx.fillRect(5, 10, 6, 3);
+          ctx.fillStyle = '#4fc3f7';
+          ctx.fillRect(7, 10, 2, 3);
+          // Cabeça preta com focinho branco
+          ctx.fillStyle = '#262626';
+          ctx.fillRect(6, 2, 14, 12);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(14, 7, 7, 6);
+          // Orelhas pontudinhas
+          ctx.fillStyle = '#262626';
+          ctx.fillRect(7, -3, 4, 6);
+          ctx.fillRect(13, -3, 4, 6);
+          // Olho e língua
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(13, 5, 2, 2);
+          ctx.fillStyle = '#ff6b9d';
+          ctx.fillRect(17, 12, 3, 3);
+          // Patas com pontas brancas
+          ctx.fillStyle = '#262626';
+          ctx.fillRect(-12 + leg * 0.5, 23, 4, 4);
+          ctx.fillRect(4 - leg * 0.5, 23, 4, 4);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(-12 + leg * 0.5, 27, 4, 3);
+          ctx.fillRect(4 - leg * 0.5, 27, 4, 3);
+        }
+
+        ctx.restore();
+      });
+    }
+
+    // Bandeira de coração, Castelo Romântico e Josué (de camiseta preta!)
+    function drawGoalArea() {
+      // Bandeira
+      const fx = FLAG_X - cameraX;
+      if (fx > -60 && fx < LOGICAL_WIDTH + 60) {
+        ctx.fillStyle = '#eceff1';
+        ctx.fillRect(fx, GROUND_Y - 140, 6, 140);
+        ctx.fillStyle = '#ff4081';
+        ctx.fillRect(fx + 6, GROUND_Y - 134, 42, 26);
+        drawHeart(fx + 27, GROUND_Y - 129, 7, '#ffffff');
+      }
+
+      // Castelo
+      const cx = CASTLE_X - cameraX;
+      if (cx > -200 && cx < LOGICAL_WIDTH + 200) {
+        ctx.fillStyle = '#f8bbd0';
+        ctx.fillRect(cx, GROUND_Y - 115, 140, 115);
+        ctx.fillStyle = '#f06292';
+        ctx.fillRect(cx + 22, GROUND_Y - 160, 96, 45);
+        // Ameias
+        for (let i = 0; i < 140; i += 28) {
+          ctx.fillRect(cx + i, GROUND_Y - 127, 16, 12);
+        }
+        // Porta em arco
+        ctx.fillStyle = '#4a148c';
+        ctx.beginPath();
+        ctx.arc(cx + 70, GROUND_Y - 35, 24, Math.PI, 0);
+        ctx.lineTo(cx + 94, GROUND_Y);
+        ctx.lineTo(cx + 46, GROUND_Y);
+        ctx.fill();
+        drawHeart(cx + 70, GROUND_Y - 148, 11, '#ffffff');
+      }
+
+      // Josué acenando (camiseta PRETA!)
+      const jx = JOSUE_X - cameraX;
+      if (jx > -60 && jx < LOGICAL_WIDTH + 60) {
+        const wave = Math.sin(frameCount * 0.15) * 6;
+        // Coração flutuante acima da cabeça
+        drawHeart(jx + 14, GROUND_Y - 70 + Math.sin(frameCount * 0.1) * 4, 8, '#ff1744');
+        // Cabelo
+        ctx.fillStyle = '#1a1a1a';
+        ctx.fillRect(jx + 5, GROUND_Y - 48, 18, 6);
+        // Rosto
+        ctx.fillStyle = '#e0ac69';
+        ctx.fillRect(jx + 6, GROUND_Y - 42, 16, 13);
+        // Olhos e sorriso
+        ctx.fillStyle = '#111';
+        ctx.fillRect(jx + 9, GROUND_Y - 38, 3, 3);
+        ctx.fillRect(jx + 16, GROUND_Y - 38, 3, 3);
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(jx + 10, GROUND_Y - 33, 8, 2);
+        // Camiseta PRETA (cor favorita!)
+        ctx.fillStyle = '#111111';
+        ctx.fillRect(jx + 5, GROUND_Y - 29, 18, 16);
+        // Braço acenando
+        ctx.fillStyle = '#e0ac69';
+        ctx.fillRect(jx - 2, GROUND_Y - 34 + wave, 6, 10);
+        // Calça
+        ctx.fillStyle = '#263238';
+        ctx.fillRect(jx + 6, GROUND_Y - 13, 6, 13);
+        ctx.fillRect(jx + 16, GROUND_Y - 13, 6, 13);
+      }
+    }
+
+    function drawParticles() {
+      for (const pt of particles) {
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x - cameraX, pt.y, pt.size, pt.size);
+      }
+      ctx.globalAlpha = 1;
+
+      if (gameState === 'VICTORY') {
+        for (const c of confetti) {
+          if (c.isHeart) {
+            drawHeart(c.x, c.y, c.size * 0.7, c.color);
+          } else {
+            ctx.save();
+            ctx.translate(c.x, c.y);
+            ctx.rotate(c.rot);
+            ctx.fillStyle = c.color;
+            ctx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size * 0.6);
+            ctx.restore();
+          }
+        }
+      }
+    }
+
+    function render() {
+      drawBackground();
+      drawGroundAndPlatforms();
+      drawBridges();
+      drawCollectibles();
+      drawGoalArea();
+      drawEnemies();
+      drawDogs();
+      drawPlayer();
+      drawParticles();
+    }
+
+    // =========================================================================
+    // 11. LOOP PRINCIPAL
+    // =========================================================================
+    function gameLoop() {
+      update();
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // =========================================================================
+    // 12. EVENTOS DE TECLADO, TOQUE E BOTÕES DA INTERFACE
+    // =========================================================================
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space', ' '].includes(e.key)) {
+        e.preventDefault();
+      }
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+      if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+        if (!keys.jump) jumpPressedBuffer = 9;
+        keys.jump = true;
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+      if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.jump = false;
+    });
+
+    // Helper para botões virtuais com multitoque
+    function bindTouchButton(id, onDown, onUp) {
+      const el = document.getElementById(id);
+      const start = (e) => {
+        e.preventDefault();
+        el.classList.add('pressed');
+        onDown();
+      };
+      const end = (e) => {
+        e.preventDefault();
+        el.classList.remove('pressed');
+        onUp();
+      };
+      el.addEventListener('pointerdown', start);
+      el.addEventListener('pointerup', end);
+      el.addEventListener('pointercancel', end);
+      el.addEventListener('pointerleave', end);
+    }
+
+    bindTouchButton('btn-left', () => keys.left = true, () => keys.left = false);
+    bindTouchButton('btn-right', () => keys.right = true, () => keys.right = false);
+    bindTouchButton('btn-jump', () => {
+      jumpPressedBuffer = 9;
+      keys.jump = true;
+    }, () => keys.jump = false);
+
+    // Botões de início, retry, vitória, som e tela cheia
+    document.getElementById('btn-start').addEventListener('click', () => {
+      Sound.init();
+      resetGame();
+      document.getElementById('start-overlay').classList.add('hidden');
+      gameState = 'PLAYING';
+      Sound.startBGM();
+    });
+
+    document.getElementById('btn-retry').addEventListener('click', () => {
+      Sound.init();
+      resetGame();
+      document.getElementById('gameover-overlay').classList.add('hidden');
+      gameState = 'PLAYING';
+      Sound.startBGM();
+    });
+
+    document.getElementById('btn-play-again').addEventListener('click', () => {
+      Sound.init();
+      resetGame();
+      document.getElementById('victory-overlay').classList.add('hidden');
+      gameState = 'PLAYING';
+      Sound.startBGM();
+    });
+
+    const btnMute = document.getElementById('btn-mute');
+    btnMute.addEventListener('click', () => {
+      Sound.init();
+      Sound.muted = !Sound.muted;
+      btnMute.textContent = Sound.muted ? '🔇 Mudo' : '🔊 Som';
+    });
+
+    document.getElementById('btn-fullscreen').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    });
+
+    document.getElementById('close-tip').addEventListener('click', () => {
+      document.getElementById('landscape-tip').classList.remove('show');
+    });
+
+    // Inicializa a prévia do cenário no fundo ao carregar
+    window.onload = () => {
+      resetGame();
+      gameLoop();
+    };
+  </script>
+</body>
+</html>
