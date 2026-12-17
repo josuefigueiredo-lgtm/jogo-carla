@@ -2183,7 +2183,7 @@ function drawBossUIAndCage() {
   ctx.fillStyle = 'rgba(255,255,255,0.88)';
   ctx.font = 'bold 11px Courier New, monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('W / ↑ : Pular o fogo   •   ESPAÇO / F / ATACAR : Cachorros atacam!', LOGICAL_WIDTH / 2, barY + barH + 10);
+  ctx.fillText('Ataque o dragão', LOGICAL_WIDTH / 2, barY + barH + 10);
 
   if (bossBannerTimer > 0 && !dragon.dead) {
     ctx.save();
