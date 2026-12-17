@@ -301,8 +301,8 @@ const dragon = {
   baseY: GROUND_Y - 195,
   w: 185,
   h: 195,
-  hp: 60,
-  maxHp: 60, // 6 de dano por cabeça (3 cabeças)
+  hp: 24,
+  maxHp: 24, // 6 de dano por cabeça (3 cabeças)
   attackTimer: 0,
   attackInterval: 2.5, // ataca exatamente de 5 em 5 segundos
   warningAt: 1.3,      // aviso visual e sonoro 1.2s antes do fogo

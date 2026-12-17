@@ -254,7 +254,11 @@ canvas {
     opacity: 0.92;
   }
 }
-
+@media (max-width: 1024px), (pointer: coarse) {
+  #touch-controls {
+    bottom: 31px;
+  }
+}
 /* =========================================================
    MODAIS (TELA INICIAL, QUIZ, GAME OVER, VITÓRIA)
    ========================================================= */
