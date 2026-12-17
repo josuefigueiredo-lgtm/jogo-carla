@@ -113,6 +113,11 @@ const Sound = {
   fireBlast() {
     this.playTone(240, 0.28, 'sawtooth', 0.1, 75);
   },
+  lightning() {
+    this.playTone(980, 0.06, 'sawtooth', 0.11, 220);
+    setTimeout(() => this.playTone(1450, 0.09, 'square', 0.09, 140), 45);
+    setTimeout(() => this.playTone(320, 0.18, 'sawtooth', 0.08, 70), 90);
+  },
   gameOver() {
     const notes = [392, 349, 330, 261];
     notes.forEach((n, i) => setTimeout(() => this.playTone(n, 0.22, 'sawtooth', 0.08), i * 190));
@@ -284,6 +289,9 @@ let cutsceneJosueGrabbed = false;
 let bossBannerTimer = 0;
 let dogAttackCooldown = 0;
 let fireballs = [];
+let lightnings = [];         // Raios do jogador / cachorros
+let bossLightnings = [];     // Raios que caem do céu na arena do Dragão
+let lightningCooldown = 0;   // Tempo de recarga do seu raio
 let arenaEmbers = [];
 let freedJosueY = 160;
 
@@ -293,13 +301,15 @@ const dragon = {
   baseY: GROUND_Y - 195,
   w: 185,
   h: 195,
-  hp: 18,
-  maxHp: 18, // 6 de dano por cabeça (3 cabeças)
+  hp: 60,
+  maxHp: 60, // 6 de dano por cabeça (3 cabeças)
   attackTimer: 0,
-  attackInterval: 5.0, // ataca exatamente de 5 em 5 segundos
-  warningAt: 3.8,      // aviso visual e sonoro 1.2s antes do fogo
+  attackInterval: 2.5, // ataca exatamente de 5 em 5 segundos
+  warningAt: 1.3,      // aviso visual e sonoro 1.2s antes do fogo
   warningActive: false,
   warningPlayed: false,
+  lightningTimer: 0,
+  lightningInterval: 5.0, // joga raios exatamente de 5 em 5 segundos
   hitFlash: 0,
   dead: false,
   deathTimer: 0
@@ -451,6 +461,8 @@ function buildLevel() {
   particles = [];
   confetti = [];
   fireballs = [];
+  lightnings = [];
+  bossLightnings = [];
 }
 
 function setAttackButtonVisible(visible) {
@@ -659,7 +671,30 @@ function triggerDogAttack() {
     spawnParticles(dog.x + dog.w / 2, dog.y + dog.h, '#ffe082', 5);
   });
 }
+function triggerLightningAttack() {
+  if (gameState !== 'PLAYING' && gameState !== 'BOSS') return;
+  if (gameState === 'BOSS' && dragon.dead) return;
+  if (lightningCooldown > 0) return;
 
+  lightningCooldown = 0.65; // pode atirar a cada 0.65s
+  Sound.lightning();
+  screenShake = 4;
+
+  const dir = gameState === 'BOSS' ? 1 : (player.facing || 1);
+  const startX = dir === 1 ? player.x + player.w : player.x - 28;
+  const startY = player.y + 18;
+
+  lightnings.push({
+    x: startX,
+    y: startY,
+    w: 34,
+    h: 12,
+    vx: dir * 11.5,
+    life: 55
+  });
+
+  spawnParticles(startX, startY + 6, '#40c4ff', 8);
+}
 function startDragonCutscene() {
   gameState = 'CUTSCENE_DRAGON';
   keys.left = false;
@@ -720,11 +755,14 @@ function startBossPhase() {
   dragon.attackTimer = 0;
   dragon.warningActive = false;
   dragon.warningPlayed = false;
+  dragon.lightningTimer = 0;
   dragon.hitFlash = 0;
   dragon.dead = false;
   dragon.deathTimer = 0;
 
   fireballs = [];
+  lightnings = [];
+  bossLightnings = [];
   particles = [];
   dogAttackCooldown = 0;
   bossBannerTimer = 3.5;
@@ -811,7 +849,106 @@ function spawnParticles(x, y, color, count = 10) {
     });
   }
 }
+function updateLightnings(dt) {
+  const scale = dt * 60;
+  if (lightningCooldown > 0) lightningCooldown = Math.max(0, lightningCooldown - dt);
 
+  // --- Raios da Jogadora ---
+  for (let i = lightnings.length - 1; i >= 0; i--) {
+    const bolt = lightnings[i];
+    bolt.x += bolt.vx * scale;
+    bolt.life -= scale;
+
+    if (Math.random() < 0.5) {
+      spawnParticles(bolt.x + bolt.w / 2, bolt.y + bolt.h / 2, '#80d8ff', 1);
+    }
+
+    let hit = false;
+
+    // Acerta cogumelos na Fase 1
+    if (gameState === 'PLAYING') {
+      for (const e of enemies) {
+        if (!e.alive) continue;
+        if (
+          bolt.x < e.x + e.w &&
+          bolt.x + bolt.w > e.x &&
+          bolt.y < e.y + e.h &&
+          bolt.y + bolt.h > e.y
+        ) {
+          e.alive = false;
+          hit = true;
+          score += 15;
+          updateHUD();
+          Sound.stomp();
+          spawnParticles(e.x + e.w / 2, e.y + e.h / 2, '#00e5ff', 14);
+          break;
+        }
+      }
+    }
+
+    // Acerta o Dragão na Fase 2
+    if (!hit && gameState === 'BOSS' && !dragon.dead) {
+      if (
+        bolt.x + bolt.w >= dragon.x + 20 &&
+        bolt.x <= dragon.x + dragon.w &&
+        bolt.y + bolt.h >= dragon.y &&
+        bolt.y <= dragon.y + dragon.h
+      ) {
+        hit = true;
+        dragon.hp = Math.max(0, dragon.hp - 2); // Raio tira 2 de vida!
+        dragon.hitFlash = 8;
+        screenShake = 6;
+        score += 3;
+        updateHUD();
+        Sound.bossHit();
+        spawnParticles(bolt.x + bolt.w, bolt.y + 6, '#00e5ff', 14);
+
+        if (dragon.hp <= 0 && !dragon.dead) {
+          dragon.dead = true;
+          dragon.deathTimer = 0;
+          fireballs = [];
+          bossLightnings = [];
+          Sound.roar();
+          screenShake = 16;
+        }
+      }
+    }
+
+    if (hit || bolt.life <= 0) {
+      lightnings.splice(i, 1);
+    }
+  }
+
+  // --- Raios do Céu (Ataque especial do Dragão na Fase 2) ---
+  for (let i = bossLightnings.length - 1; i >= 0; i--) {
+    const strike = bossLightnings[i];
+    strike.timer -= dt;
+
+    // Fase 1: Alerta no chão (0.9s antes de cair o raio)
+    if (strike.timer > 0) continue;
+
+    // Fase 2: Raio caiu! (dura 0.25s)
+    if (!strike.struck) {
+      strike.struck = true;
+      Sound.lightning();
+      screenShake = 9;
+      spawnParticles(strike.x, GROUND_Y - 10, '#ffea00', 16);
+
+      // Verifica se acertou a jogadora
+      if (
+        player.x + player.w > strike.x - 16 &&
+        player.x < strike.x + 16 &&
+        player.y + player.h > GROUND_Y - 120
+      ) {
+        hurtPlayer(player.x < strike.x ? -1 : 1);
+      }
+    }
+
+    if (strike.timer <= -0.25) {
+      bossLightnings.splice(i, 1);
+    }
+  }
+}
 function updateParticles() {
   for (let i = particles.length - 1; i >= 0; i--) {
     const pt = particles[i];
@@ -1028,6 +1165,7 @@ function updateBoss(dt) {
           screenShake = 14;
           spawnParticles(dragon.x + 80, dragon.y + 90, '#ff4081', 35);
           fireballs = [];
+          bossLightnings = [];
         }
 
         dog.state = 'RETURN';
@@ -1091,6 +1229,21 @@ function updateBoss(dt) {
     spawnParticles(dragon.x + 6, GROUND_Y - 16, '#ffeb3b', 12);
   }
 
+  // --- 3b. Ataque de Raios do Dragão de 5 em 5 segundos ---
+  if (!dragon.dead) {
+    dragon.lightningTimer += dt;
+    if (dragon.lightningTimer >= dragon.lightningInterval) {
+      dragon.lightningTimer -= dragon.lightningInterval;
+      const targetX = Math.max(30, Math.min(player.x + player.w / 2, 434));
+      bossLightnings.push({
+        x: targetX,
+        timer: 0.9,
+        struck: false
+      });
+      Sound.fireWarn();
+    }
+  }
+
   // --- 4. Atualização das Chamas e Colisão ---
   for (let i = fireballs.length - 1; i >= 0; i--) {
     const fb = fireballs[i];
@@ -1114,6 +1267,7 @@ function updateBoss(dt) {
     }
   }
 
+  updateLightnings(dt);
   updateParticles();
 }
 
@@ -1999,7 +2153,7 @@ function drawBossUIAndCage() {
   ctx.lineWidth = 2;
   ctx.strokeRect(barX - 8, barY - 24, barW + 16, 56);
 
-  const headsAlive = Math.max(0, Math.ceil(dragon.hp / 6));
+  const headsAlive = Math.max(0, Math.ceil(dragon.hp / 20));
   ctx.fillStyle = '#fff';
   ctx.font = 'bold 12px Courier New, monospace';
   ctx.textAlign = 'left';
@@ -2054,6 +2208,72 @@ function drawFireballs() {
     ctx.fill();
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(fb.x + 8, fb.y + 9, 8, 8);
+  }
+}
+
+function drawBossLightnings() {
+  for (const strike of bossLightnings) {
+    if (strike.timer > 0) {
+      // Aviso antes do raio cair (0.9s)
+      const pulse = 0.45 + Math.sin(frameCount * 0.45) * 0.35;
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 234, 0, ${pulse})`;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 8]);
+      ctx.beginPath();
+      ctx.moveTo(strike.x, 0);
+      ctx.lineTo(strike.x, GROUND_Y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = `rgba(255, 234, 0, ${pulse * 0.5})`;
+      ctx.beginPath();
+      ctx.ellipse(strike.x, GROUND_Y - 2, 20, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffea00';
+      ctx.font = 'bold 16px Courier New, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('⚡', strike.x, GROUND_Y - 58 - Math.sin(frameCount * 0.3) * 4);
+      ctx.restore();
+    } else {
+      // Raio caindo do céu
+      ctx.save();
+      const segs = 10;
+      const stepY = GROUND_Y / segs;
+      const seed = Math.floor(frameCount / 2);
+      const points = [{ x: strike.x, y: 0 }];
+      for (let s = 1; s < segs; s++) {
+        points.push({
+          x: strike.x + Math.sin(seed * 1.7 + s * 2.3) * 14,
+          y: s * stepY
+        });
+      }
+      points.push({ x: strike.x, y: GROUND_Y });
+
+      const strokeBolt = (color, width) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, points[0].y);
+        for (let p = 1; p < points.length; p++) {
+          ctx.lineTo(points[p].x, points[p].y);
+        }
+        ctx.stroke();
+      };
+
+      strokeBolt('#00e5ff', 12);
+      strokeBolt('#ffea00', 6);
+      strokeBolt('#ffffff', 2.5);
+
+      ctx.fillStyle = 'rgba(255, 234, 0, 0.7)';
+      ctx.beginPath();
+      ctx.ellipse(strike.x, GROUND_Y - 4, 28, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
   }
 }
 
@@ -2140,6 +2360,7 @@ function render() {
     drawDogs();
     drawPlayer();
     drawFireballs();
+    drawBossLightnings();
     drawParticles();
   } else {
     drawBackground();
